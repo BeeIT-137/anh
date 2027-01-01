@@ -1,0 +1,10 @@
+# This repository contains the portable site only, not the Windows launcher or credentials.
+/*
+!/.gitignore
+!/README.md
+!/image-studio-portable.html
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/pages.yml

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" href="data:," />
+  <title>AI Image Studio — Portable (1 File HTML)</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #131722;
+      --panel-2: #1a2030;
+      --border: #262f45;
+      --text: #e8edf7;
+      --muted: #8b96b0;
+      --accent: #7c5cff;
+      --accent-2: #22d3ee;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 22px; background: rgba(19, 23, 34, 0.94);
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(10px); flex-wrap: wrap; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; }
+    .brand small { color: var(--muted); font-size: 11.5px; display: block; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.busy { background: var(--amber); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+    .layout {
+      display: grid; grid-template-columns: 420px 1fr; gap: 20px;
+      padding: 20px; max-width: 1580px; margin: 0 auto;
+    }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+    }
+    .section-title {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--accent-2); font-weight: 700; margin: 0 0 10px 0;
+    }
+    label {
+      display: block; font-size: 12px; font-weight: 600; color: var(--muted);
+      margin-top: 11px; margin-bottom: 5px;
+    }
+    label:first-child { margin-top: 0; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 9px; color: var(--text); padding: 9px 12px;
+      font-size: 13.5px; font-family: inherit; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .input-group { display: flex; gap: 6px; }
+    .input-group input { flex: 1; }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg); padding: 4px; border-radius: 9px;
+      border: 1px solid var(--border); margin: 14px 0 12px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 8px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .chip {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 4px 9px; border-radius: 7px; font-size: 11.5px; cursor: pointer;
+    }
+    .chip:hover, .chip.active { border-color: var(--accent-2); color: var(--accent-2); }
+    .upload-box {
+      border: 1.5px dashed var(--border); border-radius: 10px; padding: 13px;
+      text-align: center; cursor: pointer; background: var(--bg); font-size: 12.5px; color: var(--muted);
+    }
+    .upload-box:hover { border-color: var(--accent); color: var(--text); }
+    .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .thumb {
+      position: relative; width: 76px; height: 76px; border-radius: 8px;
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb button {
+      position: absolute; top: 2px; right: 2px; width: 18px; height: 18px;
+      border-radius: 50%; border: none; background: rgba(0,0,0,0.75); color: #fff;
+      cursor: pointer; font-size: 11px; line-height: 18px; padding: 0;
+    }
+    .btn {
+      width: 100%; margin-top: 15px; padding: 13px 16px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #5b3df5);
+      color: #fff; font-weight: 700; font-size: 14.5px; cursor: pointer;
+    }
+    .btn:hover { opacity: 0.94; }
+    .btn-sm {
+      padding: 6px 10px; font-size: 12px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); cursor: pointer; text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-sm:hover { border-color: var(--accent-2); }
+    .jobs-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px;
+    }
+    .job-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .job-media {
+      aspect-ratio: 1 / 1; background: #07090d; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative; padding: 14px; text-align: center;
+    }
+    .job-media img {
+      width: 100%; height: 100%; object-fit: contain; cursor: pointer; display: block;
+    }
+    .spinner {
+      width: 34px; height: 34px; border: 3px solid var(--border);
+      border-top-color: var(--accent-2); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin-bottom: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .job-body { padding: 10px 12px; font-size: 12px; color: var(--muted); }
+    .job-prompt {
+      color: var(--text); display: -webkit-box; -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 6px;
+    }
+    .job-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .err-text { color: #fca5a5; font-size: 12px; word-break: break-word; }
+    .ok-text { color: var(--green); }
+    .hidden { display: none !important; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .modal-preview {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 50;
+      display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
+    }
+    .modal-preview img { max-width: 95vw; max-height: 92vh; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">AI</div>
+      <div>
+        <h1>AI Image Studio — Portable</h1>
+        <small>OpenAI-Compatible / ViLao API • Chạy song song nhiều ảnh</small>
+      </div>
+    </div>
+    <div class="pill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Sẵn sàng (0 job đang chạy)</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left panel -->
+    <section class="card">
+      <div class="section-title">1. Cấu hình API</div>
+
+      <label for="baseUrl">Base URL (không cần ghi /v1/images/...)</label>
+      <input type="text" id="baseUrl" value="https://api.vilao.ai/v1" placeholder="https://api.vilao.ai/v1" />
+
+      <label for="apiKey">API Key</label>
+      <div class="input-group">
+        <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+        <button type="button" class="btn-sm" id="toggleKeyBtn">Hiện</button>
+      </div>
+
+      <div id="keyHint" style="font-size:12px;color:var(--muted);margin-top:6px">Nhập khóa API của bạn. Trang không lưu khóa sau khi tải lại.</div>
+
+      <label for="modelId">Model ID</label>
+      <div class="input-group">
+        <input type="text" id="modelId" value="anh" placeholder="anh" />
+        <button type="button" class="btn-sm" id="fetchModelsBtn" title="Gọi GET /v1/models">Lấy danh sách</button>
+      </div>
+      <div class="chips" id="modelChips"></div>
+      <div id="connMsg" style="font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+
+      <div class="divider"></div>
+      <div class="section-title">2. Tạo ảnh</div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-mode="generations">Text → Image</button>
+        <button type="button" class="tab-btn" data-mode="edits">Ảnh tham chiếu / Edit</button>
+      </div>
+
+      <div id="refWrap" class="hidden">
+        <label style="margin-top:0">Ảnh tham chiếu (1 – 3 ảnh)</label>
+        <div class="upload-box" id="uploadBox">
+          Kéo thả hoặc bấm để chọn ảnh (.png, .jpg, .webp)
+          <input type="file" id="fileInput" accept="image/*" multiple class="hidden" />
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="row" style="margin-top:8px;">
+          <div>
+            <label style="margin-top:0">Kiểu gửi /images/edits</label>
+            <select id="editTransport">
+              <option value="multipart" selected>Multipart (Chuẩn OpenAI/ViLao)</option>
+              <option value="json">JSON Base64</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin-top:0">Strength (Img2Img)</label>
+            <input type="number" id="strength" value="0.65" min="0.05" max="1.0" step="0.05" />
+          </div>
+        </div>
+      </div>
+
+      <label for="prompt">Prompt (Mô tả ảnh — nên dùng tiếng Anh)</label>
+      <textarea id="prompt" placeholder="Ví dụ: cinematic portrait of a woman in golden sunset light, photorealistic, sharp focus, 8k..."></textarea>
+
+      <label>Kích thước (Size)</label>
+      <div class="chips" id="sizeChips">
+        <button type="button" class="chip active" data-size="1024x1024">1:1 (1024×1024)</button>
+        <button type="button" class="chip" data-size="896x1152">3:4 (896×1152)</button>
+        <button type="button" class="chip" data-size="1152x896">4:3 (1152×896)</button>
+        <button type="button" class="chip" data-size="768x1344">9:16 (768×1344)</button>
+        <button type="button" class="chip" data-size="1344x768">16:9 (1344×768)</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label style="margin-top:0">Size tùy chỉnh</label>
+          <input type="text" id="sizeInput" value="1024x1024" />
+        </div>
+        <div>
+          <label style="margin-top:0">Số lượng gửi song song</label>
+          <select id="parallelCount">
+            <option value="1" selected>1 request (1 ảnh)</option>
+            <option value="2">2 request song song</option>
+            <option value="4">4 request song song</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn" id="generateBtn">⚡ Tạo ảnh ngay (bấm liên tiếp để chạy song song)</button>
+    </section>
+
+    <!-- Right panel: Live Job Queue & Results -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <strong style="font-size:15px;">Kết quả & Hàng đợi trực tiếp</strong>
+          <span id="jobStats" style="font-size:12px;color:var(--muted);margin-left:8px;">Chưa có ảnh nào</span>
+        </div>
+        <button type="button" class="btn-sm" id="clearDoneBtn">Xóa tất cả</button>
+      </div>
+      <div class="jobs-grid" id="jobsGrid">
+        <div id="emptyHint" style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted);">
+          Nhập mô tả ảnh ở ô <strong>Prompt</strong>, rồi bấm <strong>Tạo ảnh ngay</strong>.<br/>
+          <span style="font-size:12px;">Bạn có thể bấm tạo liên tiếp nhiều prompt khác nhau để chạy song song cùng lúc!</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-preview hidden" id="lightbox" onclick="this.classList.add('hidden')">
+    <img id="lightboxImg" src="" alt="" />
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const localStudio = location.origin === 'http://127.0.0.1:43127';
+    const STORAGE_KEY = localStudio ? 'studio_vilao_v1' : 'studio_settings:' + location.pathname;
+    const vilaoBase = $('baseUrl').defaultValue;
+
+    // Use the Windows key only for requests to ViLao via the local helper.
+    function apiFetch(url, options) {
+      if (localStudio && url.startsWith(vilaoBase + '/') && !options.headers.Authorization) {
+        options.headers['X-Image-Studio'] = '1';
+        return fetch(new URL(url).pathname, options);
+      }
+      if (url.startsWith(vilaoBase + '/')) {
+        if (!options.headers.Authorization) {
+          $('apiKey').focus();
+          throw new Error('Nhập API Key ViLao trước khi tiếp tục.');
+        }
+        // The ViLao API accepts x-api-key with cross-origin requests.
+        options.headers['x-api-key'] = options.headers.Authorization.slice('Bearer '.length);
+        delete options.headers.Authorization;
+      }
+      return fetch(url, { ...options, redirect: 'error', credentials: 'omit' });
+    }
+
+    let mode = 'generations';
+    let refFiles = []; // { file: File, dataUrl: string }
+    let activeJobs = 0;
+    let totalDone = 0;
+
+    // Load saved settings from localStorage
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (saved.baseUrl) $('baseUrl').value = saved.baseUrl;
+        if (saved.modelId) $('modelId').value = saved.modelId;
+        if (saved.size) $('sizeInput').value = saved.size;
+      } catch {}
+    }
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          baseUrl: $('baseUrl').value.trim(),
+          modelId: $('modelId').value.trim(),
+          size: $('sizeInput').value.trim(),
+        }));
+      } catch {}
+    }
+    $('baseUrl').addEventListener('input', () => { $('apiKey').value = ''; });
+    ['baseUrl', 'modelId', 'sizeInput'].forEach(id => {
+      $(id).addEventListener('input', saveConfig);
+    });
+    loadConfig();
+    if (localStudio) {
+      $('keyHint').textContent = 'Để trống để dùng khóa đã lưu trên Windows cho ViLao.';
+      const updateKeyHint = () => {
+        $('apiKey').placeholder = buildEndpoint('models') === vilaoBase + '/models'
+          ? 'Đang dùng khóa ViLao đã lưu trên Windows' : 'sk-...';
+      };
+      $('baseUrl').addEventListener('input', updateKeyHint);
+      updateKeyHint();
+    } else if (location.protocol === 'file:') {
+      $('connMsg').textContent = 'Mở Chay-Image-Studio.cmd để dùng khóa ViLao đã lưu trên Windows.';
+    }
+
+    $('toggleKeyBtn').addEventListener('click', () => {
+      const inp = $('apiKey');
+      const isPwd = inp.type === 'password';
+      inp.type = isPwd ? 'text' : 'password';
+      $('toggleKeyBtn').textContent = isPwd ? 'Ẩn' : 'Hiện';
+    });
+
+    // Mode switch
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        $('refWrap').classList.toggle('hidden', mode !== 'edits');
+      });
+    });
+
+    // Size presets
+    document.querySelectorAll('#sizeChips .chip').forEach(c => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#sizeChips .chip').forEach(x => x.classList.remove('active'));
+        c.classList.add('active');
+        $('sizeInput').value = c.dataset.size;
+        saveConfig();
+      });
+    });
+
+    // Normalize Base URL cleanly
+    function buildEndpoint(pathSuffix) {
+      let base = $('baseUrl').value.trim().replace(/\/+$/, '');
+      // Strip if user accidentally pasted /v1/images/generations
+      base = base.replace(/\/v1\/images\/(generations|edits)$/i, '').replace(/\/v1$/i, '');
+      return `${base}/v1/${pathSuffix}`;
+    }
+
+    // Fetch models list
+    $('fetchModelsBtn').addEventListener('click', async () => {
+      const base = $('baseUrl').value.trim();
+      const key = $('apiKey').value.trim();
+      if (!base) { $('connMsg').textContent = 'Nhập Base URL trước đã nhé.'; return; }
+      $('connMsg').textContent = 'Đang lấy danh sách model...';
+      try {
+        const headers = key ? { 'Authorization': 'Bearer ' + key } : {};
+        const r = await apiFetch(buildEndpoint('models'), { headers });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || data.error?.message || `HTTP ${r.status}`);
+        const list = (data.data || []).map(m => m.id).filter(Boolean);
+        if (!list.length) { $('connMsg').textContent = 'Kết nối OK nhưng không có model trong /v1/models.'; return; }
+        $('connMsg').innerHTML = `<span class="ok-text">✓ Tìm thấy ${list.length} model</span>`;
+        $('modelChips').replaceChildren(...list.map(id => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'chip';
+          button.textContent = id;
+          button.addEventListener('click', () => pickModel(id));
+          return button;
+        }));
+        if (!$('modelId').value.trim()) pickModel(list[0]);
+      } catch (err) {
+        $('connMsg').textContent = 'Lỗi: ' + err.message;
+      }
+    });
+
+    window.pickModel = function(id) {
+      $('modelId').value = id;
+      saveConfig();
+    };
+
+    // Reference images upload
+    $('uploadBox').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', e => addRefFiles(e.target.files));
+    $('uploadBox').addEventListener('dragover', e => e.preventDefault());
+    $('uploadBox').addEventListener('drop', e => { e.preventDefault(); addRefFiles(e.dataTransfer.files); });
+
+    function addRefFiles(files) {
+      for (const f of files) {
+        if (refFiles.length >= 3) break;
+        const r = new FileReader();
+        r.onload = ev => {
+          refFiles.push({ file: f, dataUrl: ev.target.result });
+          renderThumbs();
+        };
+        r.readAsDataURL(f);
+      }
+    }
+    function renderThumbs() {
+      $('thumbs').innerHTML = refFiles.map((item, i) => `
+        <div class="thumb">
+          <img src="${item.dataUrl}" />
+          <button type="button" onclick="removeRef(${i})">×</button>
+        </div>
+      `).join('');
+    }
+    window.removeRef = function(i) { refFiles.splice(i, 1); renderThumbs(); };
+
+    window.useAsRef = async function(imgSrc) {
+      const res = await fetch(imgSrc);
+      const blob = await res.blob();
+      const file = new File([blob], 'ref.png', { type: blob.type || 'image/png' });
+      const reader = new FileReader();
+      reader.onload = ev => {
+        refFiles = [{ file, dataUrl: ev.target.result }];
+        renderThumbs();
+        document.querySelector('.tab-btn[data-mode="edits"]').click();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    window.openPreview = function(src) {
+      $('lightboxImg').src = src;
+      $('lightbox').classList.remove('hidden');
+    };
+
+    function updateStatus() {
+      $('statusDot').classList.toggle('busy', activeJobs > 0);
+      $('statusText').textContent = activeJobs > 0
+        ? `Đang chạy ${activeJobs} request song song...`
+        : `Sẵn sàng (${totalDone} ảnh đã tạo)`;
+      $('jobStats').textContent = `${totalDone} xong • ${activeJobs} đang chạy`;
+    }
+
+    $('clearDoneBtn').addEventListener('click', () => {
+      $('jobsGrid').innerHTML = '';
+      totalDone = 0;
+      updateStatus();
+    });
+
+    async function launchOneJob(cfg) {
+      const empty = $('emptyHint');
+      if (empty) empty.remove();
+
+      const card = document.createElement('div');
+      card.className = 'job-card';
+      const jobId = 'job_' + Math.random().toString(36).slice(2, 8);
+      card.innerHTML = `
+        <div class="job-media" id="${jobId}_media">
+          <div class="spinner"></div>
+          <div style="font-size:13px;font-weight:600;">Đang gọi API...</div>
+          <div id="${jobId}_timer" style="font-size:12px;color:var(--accent-2);margin-top:4px;">0.0s</div>
+        </div>
+        <div class="job-body">
+          <div class="job-prompt"></div>
+          <div id="${jobId}_meta"></div>
+          <div class="job-actions" id="${jobId}_actions"></div>
+        </div>
+      `;
+      const promptEl = card.querySelector('.job-prompt');
+      promptEl.textContent = promptEl.title = cfg.prompt;
+      const media = card.querySelector('.job-media');
+      const meta = card.querySelector('#' + jobId + '_meta');
+      const actions = card.querySelector('.job-actions');
+      meta.textContent = cfg.mode.toUpperCase() + ' • ' + cfg.size;
+      $('jobsGrid').prepend(card);
+
+      activeJobs++;
+      updateStatus();
+      const t0 = performance.now();
+      const timer = setInterval(() => {
+        const el = $(`${jobId}_timer`);
+        if (el) el.textContent = ((performance.now() - t0) / 1000).toFixed(1) + 's';
+      }, 100);
+
+      try {
+        const headers = {};
+        if (cfg.apiKey) headers['Authorization'] = 'Bearer ' + cfg.apiKey;
+
+        let resp;
+        if (cfg.mode === 'edits') {
+          const url = buildEndpoint('images/edits');
+          if (cfg.editTransport === 'multipart') {
+            const fd = new FormData();
+            fd.append('model', cfg.model);
+            fd.append('prompt', cfg.prompt);
+            fd.append('size', cfg.size);
+            fd.append('n', '1');
+            fd.append('strength', String(cfg.strength));
+            cfg.refs.forEach((r, idx) => {
+              fd.append(idx === 0 ? 'image' : `image${idx + 1}`, r.file, r.file.name || `ref_${idx}.png`);
+            });
+            resp = await apiFetch(url, { method: 'POST', headers, body: fd });
+          } else {
+            headers['Content-Type'] = 'application/json';
+            const body = {
+              model: cfg.model,
+              prompt: cfg.prompt,
+              size: cfg.size,
+              n: 1,
+              strength: cfg.strength,
+              image: cfg.refs[0].dataUrl,
+            };
+            if (cfg.refs.length > 1) body.images = cfg.refs.map(r => r.dataUrl);
+            resp = await apiFetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+          }
+        } else {
+          const url = buildEndpoint('images/generations');
+          headers['Content-Type'] = 'application/json';
+          resp = await apiFetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              model: cfg.model,
+              prompt: cfg.prompt,
+              size: cfg.size,
+              n: 1,
+            }),
+          });
+        }
+
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+        const text = await resp.text();
+        let data;
+        try { data = JSON.parse(text); } catch { throw new Error(`HTTP ${resp.status}: ${text.slice(0, 220)}`); }
+        if (!resp.ok) throw new Error(data.detail || data.error?.message || JSON.stringify(data).slice(0, 220));
+
+        const first = (data.data && data.data[0]) || data;
+        let imgSrc = null;
+        if (first.b64_json) imgSrc = 'data:image/png;base64,' + first.b64_json;
+        else if (first.url) imgSrc = first.url;
+        else throw new Error('API trả về 200 nhưng không thấy b64_json hay url.');
+
+        if (!/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(imgSrc) && !/^https?:\/\//i.test(imgSrc)) {
+          throw new Error('Địa chỉ ảnh không hợp lệ.');
+        }
+        const image = document.createElement('img');
+        image.src = imgSrc;
+        image.alt = cfg.prompt;
+        image.addEventListener('click', () => openPreview(imgSrc));
+        media.style.padding = '0';
+        media.replaceChildren(image);
+        const done = document.createElement('span');
+        done.className = 'ok-text';
+        done.textContent = '✓ Xong trong ' + elapsed + 's';
+        meta.replaceChildren(done, ' • ' + cfg.model + ' • ' + cfg.size);
+        const download = document.createElement('a');
+        download.className = 'btn-sm';
+        download.href = imgSrc;
+        download.download = cfg.model + '_' + Date.now() + '.png';
+        download.textContent = '⬇ Tải ảnh';
+        const reuse = document.createElement('button');
+        reuse.className = 'btn-sm';
+        reuse.type = 'button';
+        reuse.textContent = 'Dùng làm ảnh mẫu';
+        reuse.addEventListener('click', () => useAsRef(imgSrc));
+        actions.replaceChildren(download, reuse);
+        totalDone++;
+      } catch (err) {
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+        const error = document.createElement('div');
+        error.className = 'err-text';
+        error.textContent = 'Lỗi (' + elapsed + 's): ' + err.message;
+        media.replaceChildren(error);
+      } finally {
+        clearInterval(timer);
+        activeJobs = Math.max(0, activeJobs - 1);
+        updateStatus();
+      }
+    }
+
+    $('generateBtn').addEventListener('click', () => {
+      saveConfig();
+      const baseUrl = $('baseUrl').value.trim();
+      const apiKey = $('apiKey').value.trim();
+      const model = $('modelId').value.trim();
+      const prompt = $('prompt').value.trim();
+      const size = $('sizeInput').value.trim() || '1024x1024';
+      const count = parseInt($('parallelCount').value, 10) || 1;
+
+      if (!baseUrl || !model || !prompt) {
+        alert('Vui lòng nhập đủ Base URL, Model ID và Prompt.');
+        return;
+      }
+      if (mode === 'edits' && !refFiles.length) {
+        alert('Vui lòng tải lên ít nhất 1 ảnh tham chiếu.');
+        return;
+      }
+
+      const cfg = {
+        baseUrl,
+        apiKey,
+        model,
+        prompt,
+        size,
+        mode,
+        editTransport: $('editTransport').value,
+        strength: parseFloat($('strength').value || '0.65'),
+        refs: [...refFiles],
+      };
+
+      for (let i = 0; i < count; i++) {
+        launchOneJob(cfg);
+      }
+    });
+  </script>
+</body>
+</html>
